@@ -1,16 +1,12 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-DeckBridge Internationalization (i18n) Module
-Provides native, idiomatic translations for Russian, English, German,
-French, Spanish, Simplified Chinese, and Japanese.
-Synchronizes automatically with system language (QLocale.system()).
-"""
+"""DeckBridge Internationalization (i18n) Module (PyQt6-independent)."""
 
-from typing import Dict, Any, Optional
-from PyQt6.QtCore import QLocale
+from __future__ import annotations
 
-LANGUAGES = {
+import locale
+import os
+import sys
+
+LANGUAGES: dict[str, str] = {
     "auto": "Auto (System)",
     "ru": "Русский",
     "en": "English",
@@ -18,10 +14,10 @@ LANGUAGES = {
     "fr": "Français",
     "es": "Español",
     "zh": "简体中文",
-    "ja": "日本語"
+    "ja": "日本語",
 }
 
-TRANSLATIONS: Dict[str, Dict[str, str]] = {
+TRANSLATIONS: dict[str, dict[str, str]] = {
     "ru": {
         "sec_donate": "Поддержать проект ❤️",
         "sec_donate_desc": "Если вам нравится DeckBridge, вы можете поддержать автора донатом через Boosty, Tribute или криптовалюту.",
@@ -41,7 +37,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "dialog_crypto_notice_ltc": "Сеть: Litecoin (LTC). Отправляйте только монеты Litecoin (LTC).",
         "dialog_qr_network_notice": "Сеть: BNB Smart Chain (BEP20). Отправляйте только USDT в сети BSC.",
         "badge_copied": "Скопировано!",
-
         "nav_home": "Главная",
         "nav_settings": "Настройки",
         "btn_back_to_library": "Назад к библиотеке",
@@ -101,7 +96,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "msg_reset_folders": "Папки сканирования сброшены по умолчанию.",
         "sec_steam": "Конфигурация Steam",
         "lbl_steam_path": "Директория Steam",
-        "lbl_steam_path_desc": "Путь к установленной папке Steam (определяется автоматически из реестра)",
+        "lbl_steam_path_desc": "Путь к установленной папке Steam (определяется автоматически)",
         "placeholder_steam_path": "Путь к папке Steam...",
         "btn_browse": "Обзор...",
         "lbl_steam_account": "Аккаунт Steam (User ID)",
@@ -162,8 +157,17 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "toast_cover_error_msg": "Не удалось загрузить выбранную обложку или файл отсутствует.",
         "cover_picker_download_failed": "Ошибка загрузки выбранного варианта. Попробуйте другой или выберите локальный файл.",
         "cover_source_local": "Файл игры (локально)",
+        "info_sync_success_msg": "Добавлено игр: {added}, загружено обложек: {downloaded}.",
+        "info_sync_error_msg": "Произошла ошибка во время синхронизации. Проверьте журнал операций.",
+        "gamescope_warning_title": "Обнаружен игровой режим Steam Deck (Gamescope)",
+        "gamescope_warning_msg": "В игровом режиме Gamescope автоматический перезапуск Steam завершит текущую сессию. Перейдите в режим рабочего стола (Desktop Mode) или закройте Steam вручную.",
+        "about_desc": "Мост для импорта сторонних игр и официальных обложек в Steam для Windows, Linux и Steam Deck. Лицензия GNU GPLv3.",
+        "sec_theme": "Тема оформления",
+        "sec_theme_desc": "Светлая, тёмная или автоматическая синхронизация с системой",
+        "theme_auto": "Авто (система)",
+        "theme_dark": "Тёмная",
+        "theme_light": "Светлая"
     },
-
     "en": {
         "sec_donate": "Support DeckBridge ❤️",
         "sec_donate_desc": "If you enjoy DeckBridge, you can support development via Boosty, Tribute, or cryptocurrency.",
@@ -183,7 +187,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "dialog_crypto_notice_ltc": "Network: Litecoin (LTC). Only send native Litecoin (LTC) coins.",
         "dialog_qr_network_notice": "Network: BNB Smart Chain (BEP20). Only send USDT on the BSC network.",
         "badge_copied": "Copied!",
-
         "nav_home": "Home",
         "nav_settings": "Settings",
         "btn_back_to_library": "Back to Library",
@@ -228,7 +231,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "drive_prefix": "Drive {drive}",
         "settings_title": "Settings",
         "sec_language": "Interface Language",
-        "sec_language_desc": "Select display language or synchronize automatically with Windows",
+        "sec_language_desc": "Select display language or synchronize automatically with the system",
         "sec_folders": "Installed Game Directories",
         "sec_folders_desc": "Folders automatically scanned for non-Steam games (Amazon, Epic, GOG, Itch, EA, Ubisoft, Playnite, and all drives)",
         "btn_add_folder": "Add",
@@ -243,7 +246,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "msg_reset_folders": "Reset scan folders to default.",
         "sec_steam": "Steam Configuration",
         "lbl_steam_path": "Steam Directory",
-        "lbl_steam_path_desc": "Path to Steam installation (detected automatically from Windows Registry)",
+        "lbl_steam_path_desc": "Path to Steam installation (detected automatically)",
         "placeholder_steam_path": "Steam installation path...",
         "btn_browse": "Browse...",
         "lbl_steam_account": "Steam Account (User ID)",
@@ -304,8 +307,17 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "toast_cover_error_msg": "Could not download the selected cover or file is missing.",
         "cover_picker_download_failed": "Failed to download selected variant. Try another or browse a local file.",
         "cover_source_local": "Game folder (local)",
+        "info_sync_success_msg": "Added {added} game(s) and downloaded {downloaded} artwork file(s).",
+        "info_sync_error_msg": "An error occurred during synchronization. Check the operation log.",
+        "gamescope_warning_title": "Steam Deck Gaming Mode (Gamescope) Detected",
+        "gamescope_warning_msg": "Restarting Steam inside Gamescope would terminate your active session. Please switch to Desktop Mode or close Steam manually.",
+        "about_desc": "Non-Steam Game & Official Artwork Bridge for Windows, Linux, and Steam Deck. Licensed under GNU GPLv3.",
+        "sec_theme": "Appearance Theme",
+        "sec_theme_desc": "Choose Light, Dark, or follow the operating system theme",
+        "theme_auto": "Auto (System)",
+        "theme_dark": "Dark",
+        "theme_light": "Light"
     },
-
     "de": {
         "sec_donate": "DeckBridge unterstützen ❤️",
         "sec_donate_desc": "Wenn Ihnen DeckBridge gefällt, können Sie die Entwicklung über Boosty, Tribute oder Krypto unterstützen.",
@@ -325,7 +337,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "dialog_crypto_notice_ltc": "Netzwerk: Litecoin (LTC). Senden Sie nur native Litecoin (LTC) Münzen.",
         "dialog_qr_network_notice": "Netzwerk: BNB Smart Chain (BEP20). Senden Sie nur USDT über das BSC-Netzwerk.",
         "badge_copied": "Kopiert!",
-
         "nav_home": "Startseite",
         "nav_settings": "Einstellungen",
         "btn_back_to_library": "Zurück zur Bibliothek",
@@ -366,7 +377,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "drive_prefix": "Laufwerk {drive}",
         "settings_title": "Einstellungen",
         "sec_language": "Oberflächensprache",
-        "sec_language_desc": "Anzeigesprache auswählen oder automatisch an Windows anpassen",
+        "sec_language_desc": "Anzeigesprache wählen oder automatisch mit dem System synchronisieren",
         "sec_folders": "Installierte Spieleordner",
         "sec_folders_desc": "Verzeichnisse für automatischen Scan (Amazon, Epic, GOG, Itch, EA, Ubisoft, Playnite und alle Laufwerke)",
         "btn_add_folder": "Hinzufügen",
@@ -378,7 +389,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "msg_reset_folders": "Suchordner auf Standard zurückgesetzt.",
         "sec_steam": "Steam-Konfiguration",
         "lbl_steam_path": "Steam-Verzeichnis",
-        "lbl_steam_path_desc": "Pfad zur Steam-Installation (automatisch aus Windows-Registry ermittelt)",
+        "lbl_steam_path_desc": "Pfad zur Steam-Installation (wird automatisch erkannt)",
         "placeholder_steam_path": "Pfad zum Steam-Ordner...",
         "btn_browse": "Durchsuchen...",
         "lbl_steam_account": "Steam-Konto (User-ID)",
@@ -446,8 +457,17 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "placeholder_steamgriddb_key": "SteamGridDB API-Schlüssel eingeben...",
         "lbl_auto_steam_lifecycle": "Steam automatisch beenden und neu starten",
         "lbl_auto_steam_lifecycle_desc": "Schließt Steam vor der Synchronisierung und startet es danach automatisch neu.",
+        "info_sync_success_msg": "{added} Spiel(e) hinzugefügt, {downloaded} Artwork-Datei(en) geladen.",
+        "info_sync_error_msg": "Während der Synchronisierung ist ein Fehler aufgetreten. Prüfen Sie das Protokoll.",
+        "gamescope_warning_title": "Steam Deck Gaming Mode (Gamescope) erkannt",
+        "gamescope_warning_msg": "Ein Neustart von Steam innerhalb von Gamescope beendet die aktive Sitzung. Bitte wechseln Sie in den Desktop-Modus.",
+        "about_desc": "Non-Steam-Spiel- & Artwork-Bridge für Windows, Linux und Steam Deck. Lizenziert unter GNU GPLv3.",
+        "sec_theme": "Erscheinungsbild",
+        "sec_theme_desc": "Hell, Dunkel oder automatische Synchronisierung mit dem System",
+        "theme_auto": "Automatisch (System)",
+        "theme_dark": "Dunkel",
+        "theme_light": "Hell"
     },
-
     "fr": {
         "sec_donate": "Soutenir DeckBridge ❤️",
         "sec_donate_desc": "Si vous appréciez DeckBridge, vous pouvez soutenir le développement via Boosty, Tribute ou crypto.",
@@ -467,7 +487,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "dialog_crypto_notice_ltc": "Réseau : Litecoin (LTC). Envoyez uniquement des pièces Litecoin (LTC) natives.",
         "dialog_qr_network_notice": "Réseau : BNB Smart Chain (BEP20). Envoyez uniquement des USDT sur le réseau BSC.",
         "badge_copied": "Copié !",
-
         "nav_home": "Accueil",
         "nav_settings": "Paramètres",
         "btn_back_to_library": "Retour à la bibliothèque",
@@ -508,7 +527,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "drive_prefix": "Disque {drive}",
         "settings_title": "Paramètres",
         "sec_language": "Langue de l'interface",
-        "sec_language_desc": "Choisir la langue d'affichage ou synchroniser avec Windows",
+        "sec_language_desc": "Choisir la langue d'affichage ou synchroniser avec le système",
         "sec_folders": "Dossiers de jeux installés",
         "sec_folders_desc": "Dossiers scannés automatiquement (Amazon, Epic, GOG, Itch, EA, Ubisoft, Playnite et tous les disques)",
         "btn_add_folder": "Ajouter",
@@ -520,7 +539,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "msg_reset_folders": "Dossiers d'analyse réinitialisés par défaut.",
         "sec_steam": "Configuration de Steam",
         "lbl_steam_path": "Répertoire de Steam",
-        "lbl_steam_path_desc": "Chemin d'installation de Steam (détecté via le registre Windows)",
+        "lbl_steam_path_desc": "Chemin d'installation de Steam (détecté automatiquement)",
         "placeholder_steam_path": "Chemin d'installation de Steam...",
         "btn_browse": "Parcourir...",
         "lbl_steam_account": "Compte Steam (User ID)",
@@ -588,8 +607,17 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "placeholder_steamgriddb_key": "Coller la clé API SteamGridDB...",
         "lbl_auto_steam_lifecycle": "Gestion intelligente du cycle Steam",
         "lbl_auto_steam_lifecycle_desc": "Ferme Steam automatiquement avant la synchronisation et le relance après.",
+        "info_sync_success_msg": "{added} jeu(x) ajouté(s), {downloaded} visuel(s) téléchargé(s).",
+        "info_sync_error_msg": "Une erreur est survenue lors de la synchronisation. Consultez le journal.",
+        "gamescope_warning_title": "Mode Jeu Steam Deck (Gamescope) détecté",
+        "gamescope_warning_msg": "Redémarrer Steam dans Gamescope fermerait la session active. Passez en mode Bureau ou fermez Steam manuellement.",
+        "about_desc": "Passerelle de jeux non-Steam et visuels officiels pour Windows, Linux et Steam Deck. Licence GNU GPLv3.",
+        "sec_theme": "Thème d'apparence",
+        "sec_theme_desc": "Clair, Sombre ou synchronisation automatique avec le système",
+        "theme_auto": "Auto (Système)",
+        "theme_dark": "Sombre",
+        "theme_light": "Clair"
     },
-
     "es": {
         "sec_donate": "Apoyar a DeckBridge ❤️",
         "sec_donate_desc": "Si te gusta DeckBridge, puedes apoyar el desarrollo mediante Boosty, Tribute o criptomonedas.",
@@ -609,7 +637,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "dialog_crypto_notice_ltc": "Red: Litecoin (LTC). Envíe únicamente monedas Litecoin (LTC) nativas.",
         "dialog_qr_network_notice": "Red: BNB Smart Chain (BEP20). Envíe únicamente USDT en la red BSC.",
         "badge_copied": "¡Copiado!",
-
         "nav_home": "Inicio",
         "nav_settings": "Configuración",
         "btn_back_to_library": "Volver a la biblioteca",
@@ -650,7 +677,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "drive_prefix": "Unidad {drive}",
         "settings_title": "Configuración",
         "sec_language": "Idioma de la interfaz",
-        "sec_language_desc": "Selecciona el idioma o sincroniza con Windows",
+        "sec_language_desc": "Selecciona el idioma de la interfaz o sincronízalo con el sistema",
         "sec_folders": "Carpetas de juegos instalados",
         "sec_folders_desc": "Directorios escaneados automáticamente (Amazon, Epic, GOG, Itch, EA, Ubisoft, Playnite y todos los discos)",
         "btn_add_folder": "Añadir",
@@ -662,7 +689,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "msg_reset_folders": "Carpetas de escaneo restablecidas por defecto.",
         "sec_steam": "Configuración de Steam",
         "lbl_steam_path": "Directorio de Steam",
-        "lbl_steam_path_desc": "Ruta de instalación de Steam (detectada desde el registro de Windows)",
+        "lbl_steam_path_desc": "Ruta de instalación de Steam (detectada automáticamente)",
         "placeholder_steam_path": "Ruta de instalación de Steam...",
         "btn_browse": "Examinar...",
         "lbl_steam_account": "Cuenta de Steam (User ID)",
@@ -730,8 +757,17 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "placeholder_steamgriddb_key": "Pegar clave API de SteamGridDB...",
         "lbl_auto_steam_lifecycle": "Ciclo de vida automático de Steam",
         "lbl_auto_steam_lifecycle_desc": "Cierra Steam antes de la sincronización y lo reinicia después.",
+        "info_sync_success_msg": "Se añadieron {added} juego(s) y se descargaron {downloaded} archivo(s) de arte.",
+        "info_sync_error_msg": "Ocurrió un error durante la sincronización. Revisa el registro de operaciones.",
+        "gamescope_warning_title": "Modo Juego de Steam Deck (Gamescope) detectado",
+        "gamescope_warning_msg": "Reiniciar Steam dentro de Gamescope cerraría la sesión activa. Cambia al Modo Escritorio o cierra Steam manualmente.",
+        "about_desc": "Puente de juegos no-Steam y portadas oficiales para Windows, Linux y Steam Deck. Licencia GNU GPLv3.",
+        "sec_theme": "Tema de apariencia",
+        "sec_theme_desc": "Claro, Oscuro o sincronización automática con el sistema",
+        "theme_auto": "Automático (Sistema)",
+        "theme_dark": "Oscuro",
+        "theme_light": "Claro"
     },
-
     "zh": {
         "sec_donate": "支持 DeckBridge ❤️",
         "sec_donate_desc": "如果您喜欢 DeckBridge，可以通过 Boosty、Tribute 或加密货币支持后续开发。",
@@ -751,7 +787,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "dialog_crypto_notice_ltc": "网络：Litecoin (LTC)。请仅转账原生 Litecoin (LTC) 代币。",
         "dialog_qr_network_notice": "网络：BNB Smart Chain (BEP20)。请仅通过 BSC 网络转账 USDT。",
         "badge_copied": "已复制！",
-
         "nav_home": "主页",
         "nav_settings": "设置",
         "btn_back_to_library": "返回游戏库",
@@ -792,7 +827,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "drive_prefix": "{drive} 盘",
         "settings_title": "设置",
         "sec_language": "界面语言",
-        "sec_language_desc": "选择应用程序界面语言或自动与 Windows 系统保持一致",
+        "sec_language_desc": "选择界面语言或自动与系统语言同步",
         "sec_folders": "已安装游戏目录",
         "sec_folders_desc": "自动扫描的游戏目录 (支持 Amazon、Epic、GOG、Itch、EA、Ubisoft、Playnite 及所有磁盘)",
         "btn_add_folder": "添加",
@@ -804,7 +839,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "msg_reset_folders": "扫描文件夹已恢复默认。",
         "sec_steam": "Steam 配置",
         "lbl_steam_path": "Steam 安装目录",
-        "lbl_steam_path_desc": "Steam 安装路径（自动从 Windows 注册表读取）",
+        "lbl_steam_path_desc": "Steam 安装目录（自动检测）",
         "placeholder_steam_path": "Steam 路径...",
         "btn_browse": "浏览...",
         "lbl_steam_account": "Steam 账号 (User ID)",
@@ -872,8 +907,17 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "placeholder_steamgriddb_key": "粘贴 SteamGridDB API 密钥...",
         "lbl_auto_steam_lifecycle": "Steam 智能生命周期管理",
         "lbl_auto_steam_lifecycle_desc": "同步前自动关闭 Steam，写入完成后自动重新启动。",
+        "info_sync_success_msg": "已添加 {added} 款游戏，下载了 {downloaded} 个封面素材。",
+        "info_sync_error_msg": "同步过程中发生错误，请查看操作日志。",
+        "gamescope_warning_title": "检测到 Steam Deck 游戏模式 (Gamescope)",
+        "gamescope_warning_msg": "在 Gamescope 中重启 Steam 会结束当前会话。请切换到桌面模式或手动关闭 Steam。",
+        "about_desc": "适用于 Windows、Linux 与 Steam Deck 的非 Steam 游戏及官方封面同步工具。采用 GNU GPLv3 许可。",
+        "sec_theme": "外观主题",
+        "sec_theme_desc": "选择浅色、深色或跟随系统主题",
+        "theme_auto": "自动（系统）",
+        "theme_dark": "深色",
+        "theme_light": "浅色"
     },
-
     "ja": {
         "sec_donate": "DeckBridge を支援する ❤️",
         "sec_donate_desc": "DeckBridge を気に入っていただけたら、Boosty、Tribute や暗号資産で開発を支援できます。",
@@ -893,7 +937,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "dialog_crypto_notice_ltc": "ネットワーク: Litecoin (LTC)。ネイティブの Litecoin (LTC) コインのみ送信してください。",
         "dialog_qr_network_notice": "ネットワーク: BNB Smart Chain (BEP20)。BSC ネットワーク上の USDT のみ送信してください。",
         "badge_copied": "コピー完了！",
-
         "nav_home": "ホーム",
         "nav_settings": "設定",
         "btn_back_to_library": "ライブラリに戻る",
@@ -934,7 +977,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "drive_prefix": "ドライブ {drive}",
         "settings_title": "設定",
         "sec_language": "表示言語",
-        "sec_language_desc": "インターフェース言語を選択、または Windows システムと自動同期します",
+        "sec_language_desc": "表示言語を選択、またはシステム言語に自動同期します",
         "sec_folders": "ゲームインストールフォルダ",
         "sec_folders_desc": "自動スキャン対象のフォルダ (Amazon、Epic、GOG、Itch、EA、Ubisoft、Playnite、全ドライブ対応)",
         "btn_add_folder": "追加",
@@ -946,7 +989,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "msg_reset_folders": "スキャンフォルダをデフォルトに戻しました。",
         "sec_steam": "Steam 設定",
         "lbl_steam_path": "Steam インストール先",
-        "lbl_steam_path_desc": "Steam のフォルダパス (Windows レジストリから自動検出)",
+        "lbl_steam_path_desc": "Steam インストールディレクトリ（自動検出）",
         "placeholder_steam_path": "Steam フォルダのパス...",
         "btn_browse": "参照...",
         "lbl_steam_account": "Steam アカウント (User ID)",
@@ -1014,37 +1057,66 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "placeholder_steamgriddb_key": "SteamGridDB API キーを貼り付け...",
         "lbl_auto_steam_lifecycle": "Steam スマートライフサイクル",
         "lbl_auto_steam_lifecycle_desc": "同期前に Steam を自動終了し、書き込み後に自動で再起動します。",
-    },
-
+        "info_sync_success_msg": "{added} 本のゲームを追加し、{downloaded} 件のアートワークを取得しました。",
+        "info_sync_error_msg": "同期中にエラーが発生しました。操作ログを確認してください。",
+        "gamescope_warning_title": "Steam Deck ゲームモード (Gamescope) を検出しました",
+        "gamescope_warning_msg": "Gamescope 内で Steam を再起動すると現在のセッションが終了します。デスクトップモードに切り替えてください。",
+        "about_desc": "Windows・Linux・Steam Deck 向けの非 Steam ゲーム＆公式アートワーク同期ツール（GNU GPLv3）。",
+        "sec_theme": "外観テーマ",
+        "sec_theme_desc": "ライト・ダーク、またはシステム設定に自動追従",
+        "theme_auto": "自動（システム）",
+        "theme_dark": "ダーク",
+        "theme_light": "ライト"
+    }
 }
 
-class I18NManager:
-    """Manages active language, system detection, and string translation."""
-    
-    _instance = None
 
-    def __init__(self):
-        self._current_lang = "ru"
-        self._configured_lang = "auto"
-        self._current_lang = self.detect_system_language()
+class I18NManager:
+    """Manages active language, OS locale detection, and string translation."""
+
+    _instance: I18NManager | None = None
+
+    def __init__(self) -> None:
+        self._configured_lang: str = "auto"
+        self._current_lang: str = self.detect_system_language()
 
     @classmethod
-    def instance(cls) -> "I18NManager":
+    def instance(cls) -> I18NManager:
         if cls._instance is None:
             cls._instance = cls()
         return cls._instance
 
     def detect_system_language(self) -> str:
-        """Determines best matching supported language from Windows / QLocale."""
-        loc = QLocale.system()
-        # Check standard ISO name prefix (e.g. 'ru', 'en', 'de', 'fr', 'es', 'zh', 'ja')
-        lang_code = loc.name().split('_')[0].lower()
-        if lang_code in TRANSLATIONS:
-            return lang_code
-        # Fallback to English if not Russian/supported
+        """Detects best matching supported language without requiring PyQt6."""
+        # Prefer QLocale if PyQt6.QtCore is already imported
+        if "PyQt6.QtCore" in sys.modules:
+            try:
+                from PyQt6.QtCore import QLocale
+
+                code: str = QLocale.system().name().split("_")[0].lower()
+                if code in TRANSLATIONS:
+                    return code
+            except Exception:
+                pass
+
+        for env_var in ("LC_ALL", "LC_MESSAGES", "LANG"):
+            val = os.environ.get(env_var, "")
+            if val:
+                code = val.split(".")[0].split("_")[0].split("-")[0].lower()
+                if code in TRANSLATIONS:
+                    return code
+
+        try:
+            loc_name = locale.getlocale()[0] or ""
+            code = loc_name.split("_")[0].split("-")[0].lower()
+            if code in TRANSLATIONS:
+                return code
+        except Exception:
+            pass
+
         return "en"
 
-    def set_language(self, lang: str):
+    def set_language(self, lang: str) -> None:
         self._configured_lang = lang
         if lang == "auto":
             self._current_lang = self.detect_system_language()
@@ -1059,8 +1131,8 @@ class I18NManager:
     def get_current_language(self) -> str:
         return self._current_lang
 
-    def tr(self, key: str, **kwargs) -> str:
-        """Translates a key into current language with fallback to Russian and English."""
+    def tr(self, key: str, **kwargs: object) -> str:
+        """Translates a key with fallback chain: active -> en -> ru -> key."""
         trans = TRANSLATIONS.get(self._current_lang, {})
         val = trans.get(key)
         if val is None:
@@ -1075,6 +1147,6 @@ class I18NManager:
         return val
 
 
-def tr(key: str, **kwargs) -> str:
-    """Convenience global translation function."""
+def tr(key: str, **kwargs: object) -> str:
+    """Global convenience translation helper."""
     return I18NManager.instance().tr(key, **kwargs)

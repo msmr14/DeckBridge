@@ -97,20 +97,35 @@
 
 ```
 DeckBridge/
-├── steam_syncer_gui.py      # Fluent Design GUI application
-├── steam_syncer.py          # Standalone CLI core & VDF engine
-├── steam_lifecycle.py       # Steam process lifecycle management
-├── steam_vdf.py             # Binary shortcuts.vdf parser/writer
-├── artwork_scraper.py       # Valve CDN and SteamGridDB scrapers
-├── i18n.py                  # Multi-language localization manager
-├── scanners/                # Game scanners (Epic, GOG, Standalone)
-├── DeckBridge.spec          # PyInstaller packaging specification
+├── deckbridge/
+│   ├── core/                # PyQt6-free core engine
+│   │   ├── models.py        # DiscoveredGame, SteamUser, SyncOptions, SyncReport
+│   │   ├── platform_utils.py# Cross-platform paths, clean subprocess env, logging
+│   │   ├── config.py        # Atomic config.json persistence
+│   │   ├── i18n.py          # 7-language localization (stdlib locale, zero Qt dep)
+│   │   ├── naming.py        # Safe title cleaner & executable heuristics
+│   │   ├── vdf_store.py     # Binary shortcuts.vdf, CRC32 IDs, 3-gen backup
+│   │   ├── steam_lifecycle.py# Steam discovery, process guard, Gamescope detection
+│   │   ├── artwork.py       # Pooled HTTP, pre-hop SSRF guard, Valve CDN & SGDB
+│   │   ├── sync_engine.py   # Unified 2-phase staged atomic sync engine
+│   │   └── scanners/        # Standalone, Epic, GOG (.info + Registry), Heroic, Lutris
+│   ├── gui/                 # Modular PyQt6 Fluent Design UI (Dark & Light themes)
+│   │   ├── app.py           # Bootstrap, High-DPI, --self-test smoke runner
+│   │   ├── main_window.py   # MainWindow (cross-platform frameless & Acrylic)
+│   │   ├── dialogs.py       # Async CoverSelector & CryptoDonation dialogs
+│   │   ├── workers.py       # Cooperatively cancellable QThread workers
+│   │   ├── widgets.py       # TiltPosterLabel, SteamStatusDot, DraggableSwitch
+│   │   └── theme.py         # Adaptive Dark/Light stylesheets & accent tinting
+│   └── cli.py               # Standalone CLI interface
+├── tests/                   # Modular pytest test suite (unit, integration, GUI)
+├── steam_syncer_gui.py      # Thin GUI entrypoint
+├── steam_syncer.py          # Thin CLI entrypoint
+├── DeckBridge.spec          # Hardened PyInstaller spec (Linux AppImage + Windows)
+├── pyproject.toml           # Package metadata, ruff, mypy, pytest config
 ├── Package.appxmanifest     # Windows App SDK / MSIX package manifest
-├── config.example.json      # Default configuration template
+├── config.example.json      # Clean configuration template
 ├── PRIVACY.md               # Privacy Policy (MS Store Policy 10.5.1)
-├── LICENSE                  # GNU General Public License v3.0
-├── test_suite.py            # Backend unit & integration test suite
-└── test_gui.py              # Headless GUI automated test suite
+└── LICENSE                  # GNU General Public License v3.0
 ```
 
 ---

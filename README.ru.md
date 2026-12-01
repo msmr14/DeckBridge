@@ -90,20 +90,35 @@
 
 ```
 DeckBridge/
-├── steam_syncer_gui.py      # Графический интерфейс Fluent Design
-├── steam_syncer.py          # Ядро CLI и движок работы с VDF
-├── steam_lifecycle.py       # Управление жизненным циклом процесса Steam
-├── steam_vdf.py             # Бинарный парсер и генератор shortcuts.vdf
-├── artwork_scraper.py       # Модуль загрузки арта из Valve CDN и SteamGridDB
-├── i18n.py                  # Модуль мультиязычной локализации (7 языков)
-├── scanners/                # Сканеры игр (Epic Games, GOG, отдельные папки)
-├── DeckBridge.spec          # Спецификация сборки PyInstaller
+├── deckbridge/
+│   ├── core/                # Независимое ядро (без зависимостей от PyQt6)
+│   │   ├── models.py        # Модели DiscoveredGame, SteamUser, SyncOptions, SyncReport
+│   │   ├── platform_utils.py# Кроссплатформенные пути, очистка env для подпроцессов, логи
+│   │   ├── config.py        # Атомарное чтение и запись config.json
+│   │   ├── i18n.py          # Локализация на 7 языков (без зависимости от PyQt6)
+│   │   ├── naming.py        # Безопасная очистка названий и эвристики поиска бинарников
+│   │   ├── vdf_store.py     # Бинарный shortcuts.vdf, CRC32 ID, 3-уровневый бэкап
+│   │   ├── steam_lifecycle.py# Поиск Steam, контроль процессов, детекция Gamescope
+│   │   ├── artwork.py       # Пул соединений, pre-hop SSRF-защита, Valve CDN и SGDB
+│   │   ├── sync_engine.py   # Единый двухфазный движок атомарной синхронизации
+│   │   └── scanners/        # Standalone, Epic, GOG (.info + реестр), Heroic, Lutris
+│   ├── gui/                 # Модульный интерфейс PyQt6 Fluent Design (Dark & Light)
+│   │   ├── app.py           # Точка входа GUI, High-DPI, --self-test для CI
+│   │   ├── main_window.py   # Главное окно (кроссплатформенный frameless и Acrylic)
+│   │   ├── dialogs.py       # Неблокирующий выбор обложек и диалог поддержки
+│   │   ├── workers.py       # Кооперативно отменяемые потоки QThread
+│   │   ├── widgets.py       # TiltPosterLabel, SteamStatusDot, DraggableSwitch
+│   │   └── theme.py         # Адаптивные стили тёмной и светлой тем
+│   └── cli.py               # Автономный CLI-интерфейс
+├── tests/                   # Структурированный набор тестов pytest (core + GUI)
+├── steam_syncer_gui.py      # Тонкая точка входа GUI
+├── steam_syncer.py          # Тонкая точка входа CLI
+├── DeckBridge.spec          # Оптимизированная спецификация PyInstaller (Linux + Windows)
+├── pyproject.toml           # Метаданные пакета и конфиги ruff, mypy, pytest
 ├── Package.appxmanifest     # Манифест пакета Windows App SDK / MSIX
 ├── config.example.json      # Шаблон чистой конфигурации
 ├── PRIVACY.md               # Политика конфиденциальности (MS Store Policy 10.5.1)
-├── LICENSE                  # Лицензия GNU General Public License v3.0
-├── test_suite.py            # Набор тестов бэкенда и VDF
-└── test_gui.py              # Автоматизированные тесты интерфейса
+└── LICENSE                  # Лицензия GNU General Public License v3.0
 ```
 
 ---

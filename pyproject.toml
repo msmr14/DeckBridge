@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deckbridge"
+version = "2.0.0"
+description = "Non-Steam Game Importer & Official Artwork Sync for Steam & Steam Deck"
+readme = "README.md"
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.11"
+dependencies = [
+    "PyQt6>=6.6.0",
+    "PyQt6-Fluent-Widgets>=1.6.0",
+    "PyQt6-Frameless-Window>=0.4.0",
+    "pywin32>=306; sys_platform == 'win32'",
+    "vdf>=3.4",
+    "requests>=2.31.0",
+    "Pillow>=10.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.6.0",
+    "mypy>=1.10.0",
+    "types-requests>=2.31.0",
+    "pyinstaller>=6.0.0",
+]
+
+[project.scripts]
+deckbridge = "deckbridge.gui.app:main"
+deckbridge-cli = "deckbridge.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["deckbridge*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501", "SIM105", "SIM112"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["PyQt6.*", "qfluentwidgets.*", "qframelesswindow.*"]
+ignore_missing_imports = true
+follow_imports = "skip"

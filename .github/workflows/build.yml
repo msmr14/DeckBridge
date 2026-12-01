@@ -9,8 +9,40 @@ on:
   workflow_dispatch:
 
 jobs:
+  lint-and-typecheck:
+    name: Lint, Typecheck & Desktop Entry Validation
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install desktop-file-utils
+        run: sudo apt-get update && sudo apt-get install -y desktop-file-utils
+
+      - name: Validate deckbridge.desktop
+        run: desktop-file-validate deckbridge.desktop
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dev tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt ruff mypy types-requests
+
+      - name: Run Ruff lint check
+        run: ruff check deckbridge tests
+
+      - name: Run Mypy static type check
+        run: mypy deckbridge
+
   test-and-build-windows:
     name: Test & Build Windows x64
+    needs: lint-and-typecheck
     runs-on: windows-latest
 
     steps:
@@ -26,25 +58,24 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt pytest-cov
 
-      - name: Run Unit & Integration Tests
+      - name: Run Automated Test Suite
         env:
           QT_QPA_PLATFORM: offscreen
-        run: |
-          pytest -v --tb=short test_suite.py
-          pytest -v --tb=short test_gui.py
-          pytest -v --tb=short test_lifecycle_mock.py
-          pytest -v --tb=short test_harness.py
+        run: pytest -v --tb=short --cov=deckbridge tests/
 
       - name: Build Executable with PyInstaller
-        run: |
-          pyinstaller DeckBridge.spec --noconfirm
+        run: pyinstaller DeckBridge.spec --noconfirm
+
+      - name: Smoke Test Compiled Windows Executable
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: .\dist\DeckBridge\DeckBridge.exe --self-test
 
       - name: Create Windows ZIP Distribution
         shell: pwsh
-        run: |
-          Compress-Archive -Path dist/DeckBridge/* -DestinationPath dist/DeckBridge-Windows-x64.zip
+        run: Compress-Archive -Path dist/DeckBridge/* -DestinationPath dist/DeckBridge-Windows-x64.zip -Force
 
       - name: Upload DeckBridge Windows Artifact
         uses: actions/upload-artifact@v4
@@ -63,18 +94,20 @@ jobs:
 
   test-and-build-linux:
     name: Test & Build Linux / Steam Deck (AppImage & Tarball)
+    needs: lint-and-typecheck
     runs-on: ubuntu-22.04
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install System Dependencies for Qt6 & AppImage
+      - name: Install System Dependencies for Qt6, Wayland, XCB & AppImage
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             libgl1 \
             libegl1 \
+            libxkbcommon0 \
             libxkbcommon-x11-0 \
             libxcb-cursor0 \
             libxcb-icccm4 \
@@ -85,8 +118,12 @@ jobs:
             libxcb-shape0 \
             libxcb-xfixes0 \
             libxcb-sync1 \
+            libxcb-xkb1 \
+            libxcb-util1 \
             libdbus-1-3 \
             libfuse2 \
+            binutils \
+            desktop-file-utils \
             wget \
             file
 
@@ -99,96 +136,123 @@ jobs:
       - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt pytest-cov
 
-      - name: Run Test Suite (Headless)
+      - name: Run Automated Test Suite (Headless)
         env:
           QT_QPA_PLATFORM: offscreen
-        run: |
-          pytest -v --tb=short test_suite.py 2>&1 | tee suite.log || (echo "### test_suite.py failed" >> $GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && cat suite.log >> $GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && exit 1)
-
-      - name: Run GUI Tests (Headless)
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          pytest -v --tb=short test_gui.py 2>&1 | tee gui.log || (echo "### test_gui.py failed" >> $GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && cat gui.log >> $GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && exit 1)
-
-      - name: Run Lifecycle Tests (Headless)
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          pytest -v --tb=short test_lifecycle_mock.py 2>&1 | tee lifecycle.log || (echo "### test_lifecycle_mock.py failed" >> $GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && cat lifecycle.log >> $GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && exit 1)
-
-      - name: Run Harness Tests (Headless)
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          pytest -v --tb=short test_harness.py 2>&1 | tee harness.log || (echo "### test_harness.py failed" >> $GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && cat harness.log >> $GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && exit 1)
-
-      - name: Upload Test Logs on Failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: linux-test-failure-logs
-          path: "*.log"
+        run: pytest -v --tb=short --cov=deckbridge tests/
 
       - name: Build Native Linux Executable with PyInstaller
+        run: pyinstaller DeckBridge.spec --noconfirm
+
+      - name: Audit Linux Binary GLIBC Ceiling & Host Lib Isolation
         run: |
-          pyinstaller DeckBridge.spec --noconfirm
+          python3 - << 'EOF'
+          import os, re, subprocess, sys
+          root = "dist/DeckBridge"
+          max_ver = (0, 0)
+          forbidden = ("libstdc++.so", "libGL.so", "libEGL.so", "libdrm.so")
+          for dirpath, _, files in os.walk(root):
+              for f in files:
+                  low = f.lower()
+                  for bad in forbidden:
+                      if low.startswith(bad.lower()):
+                          print(f"ERROR: Forbidden host library bundled: {os.path.join(dirpath, f)}")
+                          sys.exit(1)
+                  p = os.path.join(dirpath, f)
+                  if f == "DeckBridge" or ".so" in f:
+                      res = subprocess.run(["objdump", "-T", p], capture_output=True, text=True, check=False)
+                      for m in re.finditer(r"GLIBC_(\d+)\.(\d+)", res.stdout):
+                          v = (int(m.group(1)), int(m.group(2)))
+                          if v > max_ver:
+                              max_ver = v
+          print(f"Verified max required GLIBC version: {max_ver[0]}.{max_ver[1]}")
+          if max_ver > (2, 35):
+              print(f"ERROR: GLIBC {max_ver[0]}.{max_ver[1]} exceeds SteamOS 3.5+ / Ubuntu 22.04 target (2.35)")
+              sys.exit(1)
+          EOF
 
       - name: Package Standalone Linux Tarball
         run: |
-          # Create a launch wrapper script inside dist/DeckBridge
           cat << 'EOF' > dist/DeckBridge/run.sh
           #!/bin/sh
-          SCRIPT_DIR="$(dirname "$(readlink -f "${0}")")"
+          set -eu
+          SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
+
+          if [ -z "${DECKBRIDGE_ORIG_LD_LIBRARY_PATH+x}" ]; then
+              export DECKBRIDGE_ORIG_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
+          fi
+
+          unset QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH QML2_IMPORT_PATH QML_IMPORT_PATH QT_STYLE_OVERRIDE QT_QPA_PLATFORMTHEME
+
+          if [ -z "${QT_QPA_PLATFORM:-}" ]; then
+              export QT_QPA_PLATFORM="wayland;xcb"
+          fi
+
           exec "${SCRIPT_DIR}/DeckBridge" "$@"
           EOF
           chmod +x dist/DeckBridge/run.sh
           cp deckbridge.desktop dist/DeckBridge/
           cp deckbridge.png dist/DeckBridge/
-          cd dist
-          tar -czvf DeckBridge-Linux-x64.tar.gz DeckBridge
-          cd ..
+          tar -czf dist/DeckBridge-Linux-x64.tar.gz -C dist DeckBridge
+
+      - name: Smoke Test Linux Standalone Tarball (Dirty Qt Env Simulation)
+        run: |
+          QT_PLUGIN_PATH=/nonexistent/qt5/plugins \
+          QT_STYLE_OVERRIDE=breeze \
+          QT_QPA_PLATFORM=offscreen \
+          ./dist/DeckBridge/run.sh --self-test
 
       - name: Build Native Steam Deck AppImage
         run: |
-          # 1. Setup AppDir hierarchy
+          rm -rf AppDir
           mkdir -p AppDir/usr/bin
           mkdir -p AppDir/usr/share/applications
           mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
-          mkdir -p AppDir/usr/share/icons/hicolor/scalable/apps
 
-          # 2. Copy compiled binary folder into usr/bin
-          cp -r dist/DeckBridge/* AppDir/usr/bin/
+          cp -a dist/DeckBridge/. AppDir/usr/bin/
+          rm -f AppDir/usr/bin/run.sh
 
-          # 3. Copy desktop entry and icons
           cp deckbridge.desktop AppDir/usr/share/applications/deckbridge.desktop
           cp deckbridge.desktop AppDir/deckbridge.desktop
           cp deckbridge.png AppDir/usr/share/icons/hicolor/256x256/apps/deckbridge.png
           cp deckbridge.png AppDir/deckbridge.png
           cp deckbridge.png AppDir/.DirIcon
 
-          # 4. Create AppRun entrypoint script
           cat << 'EOF' > AppDir/AppRun
           #!/bin/sh
-          if [ -z "$APPDIR" ]; then
-              APPDIR="$(dirname "$(readlink -f "${0}")")"
+          set -eu
+          HERE="${APPDIR:-$(dirname "$(readlink -f "$0")")}"
+
+          if [ -z "${DECKBRIDGE_ORIG_LD_LIBRARY_PATH+x}" ]; then
+              export DECKBRIDGE_ORIG_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
           fi
-          export PATH="${APPDIR}/usr/bin:${PATH}"
-          export LD_LIBRARY_PATH="${APPDIR}/usr/bin:${LD_LIBRARY_PATH}"
-          exec "${APPDIR}/usr/bin/DeckBridge" "$@"
+
+          unset QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH QML2_IMPORT_PATH QML_IMPORT_PATH QT_STYLE_OVERRIDE QT_QPA_PLATFORMTHEME
+
+          if [ -z "${QT_QPA_PLATFORM:-}" ]; then
+              export QT_QPA_PLATFORM="wayland;xcb"
+          fi
+
+          exec "${HERE}/usr/bin/DeckBridge" "$@"
           EOF
           chmod +x AppDir/AppRun
 
-          # 5. Download and extract appimagetool (runs in CI containers without requiring host FUSE)
           wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool-x86_64.AppImage
           ./appimagetool-x86_64.AppImage --appimage-extract
 
-          # 6. Build AppImage
           ARCH=x86_64 ./squashfs-root/AppRun AppDir dist/DeckBridge-x86_64.AppImage
           chmod +x dist/DeckBridge-x86_64.AppImage
+
+      - name: Smoke Test Linux AppImage (Dirty Qt Env Simulation)
+        run: |
+          APPIMAGE_EXTRACT_AND_RUN=1 \
+          QT_PLUGIN_PATH=/nonexistent/qt5/plugins \
+          QT_STYLE_OVERRIDE=breeze \
+          QT_QPA_PLATFORM=offscreen \
+          ./dist/DeckBridge-x86_64.AppImage --self-test
 
       - name: Upload Linux AppImage Artifact
         uses: actions/upload-artifact@v4
