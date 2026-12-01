@@ -203,8 +203,8 @@ def test_sync_respects_backup_disabled_and_gamescope_guard(tmp_path: Path, monke
 
     game_dir = tmp_path / "Games" / "Celeste"
     game_dir.mkdir(parents=True)
-    exe = game_dir / "Celeste.x86_64"
-    exe.write_bytes(b"\x7fELF" + b"\x00" * 2048)
+    exe = game_dir / "Celeste.exe"
+    exe.write_bytes(b"MZ" + b"\x00" * 2048)
 
     # 1. Gamescope guard blocks auto-lifecycle shutdown
     if sys.platform != "win32":

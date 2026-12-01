@@ -36,7 +36,7 @@ def scan_lutris_games(db_paths: list[str] | None = None) -> list[DiscoveredGame]
             continue
         conn: sqlite3.Connection | None = None
         try:
-            uri = f"file:{db_path.as_posix()}?mode=ro"
+            uri = f"{db_path.resolve().as_uri()}?mode=ro"
             conn = sqlite3.connect(uri, uri=True, timeout=2.0)
             cursor = conn.execute(
                 "SELECT name, directory, runner FROM games "

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
+from unittest.mock import patch
 
 from deckbridge.core.scanners.epic import scan_epic_games
 from deckbridge.core.scanners.gog import scan_gog_info_in_dir
@@ -123,7 +124,8 @@ def test_heroic_scanner_discovers_gog_and_epic_and_skips_dlc(tmp_path: Path) -> 
         encoding="utf-8",
     )
 
-    games = scan_heroic_games([str(cfg)])
+    with patch("deckbridge.core.naming.sys.platform", "linux"):
+        games = scan_heroic_games([str(cfg)])
     names = {g.clean_name for g in games}
     assert names == {"Hollow Knight", "Alan Wake 2"}
 
