@@ -174,7 +174,9 @@ class MainWindow(FluentWindow):
 
         self.resize(860, 620)
         self.setMinimumSize(760, 520)
-        self.setMicaEffectEnabled(is_windows())
+        self.setMicaEffectEnabled(
+            is_windows() and os.environ.get("QT_QPA_PLATFORM") != "offscreen"
+        )
         self.updateFrameless()
 
         # Center on primary screen
@@ -757,6 +759,9 @@ class MainWindow(FluentWindow):
         l_info = QVBoxLayout()
         l_info.setSpacing(2)
         self.lbl_lang_subtitle = SubtitleLabel(tr("sec_language"), self.lang_card)
+        self.lbl_lang_subtitle.setSizePolicy(
+            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
+        )
         self.lbl_lang_desc = CaptionLabel(tr("sec_language_desc"), self.lang_card)
         self.lbl_lang_desc.setWordWrap(True)
         self.lbl_lang_desc.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -781,6 +786,9 @@ class MainWindow(FluentWindow):
         t_info = QVBoxLayout()
         t_info.setSpacing(2)
         self.lbl_theme_title = StrongBodyLabel(tr("sec_theme"), self.lang_card)
+        self.lbl_theme_title.setSizePolicy(
+            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
+        )
         self.lbl_theme_desc = CaptionLabel(tr("sec_theme_desc"), self.lang_card)
         self.lbl_theme_desc.setWordWrap(True)
         self.lbl_theme_desc.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -867,6 +875,9 @@ class MainWindow(FluentWindow):
         path_info = QVBoxLayout()
         path_info.setSpacing(2)
         self.lbl_path_title = StrongBodyLabel(tr("lbl_steam_path"), steam_card)
+        self.lbl_path_title.setSizePolicy(
+            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
+        )
         self.lbl_path_desc = CaptionLabel(tr("lbl_steam_path_desc"), steam_card)
         self.lbl_path_desc.setWordWrap(True)
         self.lbl_path_desc.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -876,8 +887,8 @@ class MainWindow(FluentWindow):
         path_ctrl = QHBoxLayout()
         path_ctrl.setSpacing(8)
         self.txt_steam_path = LineEdit(steam_card)
-        self.txt_steam_path.setMinimumWidth(200)
-        self.txt_steam_path.setMaximumWidth(360)
+        self.txt_steam_path.setMinimumWidth(140)
+        self.txt_steam_path.setMaximumWidth(320)
         default_steam = self.config.get("steam_path") or get_steam_path() or ""
         self.txt_steam_path.setText(default_steam)
         self.txt_steam_path.setPlaceholderText(tr("placeholder_steam_path"))
@@ -896,6 +907,9 @@ class MainWindow(FluentWindow):
         user_info = QVBoxLayout()
         user_info.setSpacing(2)
         self.lbl_account_title = StrongBodyLabel(tr("lbl_steam_account"), steam_card)
+        self.lbl_account_title.setSizePolicy(
+            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
+        )
         self.lbl_account_desc = CaptionLabel(tr("lbl_steam_account_desc"), steam_card)
         self.lbl_account_desc.setWordWrap(True)
         self.lbl_account_desc.setSizePolicy(

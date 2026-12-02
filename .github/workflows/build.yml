@@ -63,7 +63,15 @@ jobs:
       - name: Run Automated Test Suite
         env:
           QT_QPA_PLATFORM: offscreen
-        run: pytest -v --tb=short --cov=deckbridge tests/
+        shell: pwsh
+        run: |
+          pytest -v --tb=short --cov=deckbridge tests/ *>&1 | Tee-Object -FilePath win_pytest.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            $failLines = (Get-Content win_pytest.log | Select-String -Pattern "FAILED |ERROR |AssertionError|Error:" | Select-Object -First 15) -join " | "
+            Write-Host "::error::$failLines"
+            exit $code
+          }
 
       - name: Build Executable with PyInstaller
         run: pyinstaller DeckBridge.spec --noconfirm
