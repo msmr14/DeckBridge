@@ -325,6 +325,8 @@ class MainWindow(FluentWindow):
         """
         if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
             self.setWindowFlags(self.windowFlags() | Qt.WindowType.FramelessWindowHint)
+            if sys.platform != "darwin":
+                self.winId()
             return
 
         if sys.platform == "win32":
